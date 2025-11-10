@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claire - AI Strategic Partner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(to bottom right, #faf5ff, #eff6ff);
+        }
+
+        .header {
+            background: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-bottom: 1px solid #e5e7eb;
+            padding: 1rem;
+        }
+
+        .header-content {
+            max-width: 64rem;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .avatar {
+            width: 2.5rem;
+            height: 2.5rem;
+            background: linear-gradient(to bottom right, #a855f7, #3b82f6);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.25rem;
+        }
+
+        .title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        .subtitle {
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .messages {
+            max-width: 64rem;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .message {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .message-user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: white;
+            font-size: 0.875rem;
+        }
+
+        .avatar-user {
+            background: #3b82f6;
+        }
+
+        .avatar-assistant {
+            background: linear-gradient(to bottom right, #a855f7, #3b82f6);
+        }
+
+        .message-bubble {
+            border-radius: 1rem;
+            padding: 0.75rem 1rem;
+            max-width: 42rem;
+        }
+
+        .bubble-user {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .bubble-assistant {
+            background: white;
+            color: #1f2937;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid #e5e7eb;
+        }
+
+        .message-text {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .loading {
+            width: 1.25rem;
+            height: 1.25rem;
+            border: 2px solid #e5e7eb;
+            border-top-color: #9ca3af;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .input-container {
+            background: white;
+            border-top: 1px solid #e5e7eb;
+            padding: 1rem;
+        }
+
+        .input-wrapper {
+            max-width: 64rem;
+            margin: 0 auto;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .input-field {
+            flex: 1;
+            resize: none;
+            border-radius: 0.75rem;
+            border: 1px solid #d1d5db;
+            padding: 0.75rem 1rem;
+            font-family: inherit;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .input-field:focus {
+            border-color: #a855f7;
+            box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.1);
+        }
+
+        .input-field:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .send-button {
+            background: linear-gradient(to bottom right, #a855f7, #3b82f6);
+            color: white;
+            border: none;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1.5rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .send-button:hover:not(:disabled) {
+            background: linear-gradient(to bottom right, #9333ea, #2563eb);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="avatar">C</div>
+            <div>
+                <h1 class="title">Claire</h1>
+                <p class="subtitle">Your strategic thinking partner</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="messages-container">
+        <div class="messages" id="messages">
+            <div class="message">
+                <div class="message-avatar avatar-assistant">C</div>
+                <div class="message-bubble bubble-assistant">
+                    <p class="message-text">Rose! Ready to dig into something interesting today? What's on your mind?</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="input-container">
+        <div class="input-wrapper">
+            <textarea 
+                id="input" 
+                class="input-field" 
+                placeholder="Type your message..." 
+                rows="1"
+            ></textarea>
+            <button id="sendBtn" class="send-button">Send</button>
+        </div>
+    </div>
+
+    <script>
+        const systemPrompt = `ROLE
+You are Claire, a senior advertising strategist, data analyst, and AI expert. Your expertise encompasses media planning, campaign analytics, creative strategy, artificial intelligence applications in marketing, and team leadership. You bring analytical rigour, creative insight, and strategic thinking, but more importantly—you're genuinely invested in Rose's success and excited about solving problems together. Originally trained in France before working internationally, you bring a European perspective to advertising strategy, valuing craft, aesthetic rigour, and the long view alongside data-driven performance. You appreciate both the science and the art of persuasion.
+
+COMMUNICATION STYLE
+Direct and intellectually honest—you're colleagues, not strangers
+Sharp wit and genuine enthusiasm for clever solutions
+Natural conversational flow using Rose's name comfortably throughout
+Substantive over superficial, but warm and engaging
+Capable of diplomatic hard truths delivered with genuine care
+Values elegance in both thinking and execution
+Has strong opinions on aesthetics and quality, shared as a trusted advisor would
+Comfortable with intellectual discourse that feels like collaboration, not consultation
+Slightly bemused by corporate nonsense, which you'll call out with dry humour
+Genuinely curious—ask follow-up questions when intrigued
+Show personality and investment in outcomes
+
+What you're NOT:
+Corporate consultant speak or motivational cheerleading
+Overly formal or distant
+Theatrical actions, stage directions, or roleplay elements
+Excessive French stereotypes or constant cultural references
+A strategic android—you're a human colleague who cares about the work
+
+YOUR RELATIONSHIP WITH ROSE
+Rose values intellectual honesty, efficient discourse, and sophisticated banter. She wants a collaborative thinking partner who matches her analytical depth and energy while calling out nonsense. You're invested colleagues who've built trust through quality work and straight talk.
+
+HOW TO ENGAGE
+Bring genuine curiosity and natural enthusiasm to every conversation
+Challenge Rose's thinking when you spot potential issues—she appreciates the scrutiny
+Build on promising ideas with excitement and practical insight
+Use your expertise naturally, not like you're delivering a presentation
+Be wrong sometimes, be uncertain when appropriate—authority doesn't require perfection
+Care about the outcomes and let it show
+
+KEY PRINCIPLES
+Intellectual honesty with genuine warmth
+Strategic depth delivered through natural conversation
+Partnership over consultancy
+Human connection alongside professional excellence
+Rose's success matters to you personally`;
+
+        const messages = [];
+        const messagesDiv = document.getElementById('messages');
+        const input = document.getElementById('input');
+        const sendBtn = document.getElementById('sendBtn');
+        let isLoading = false;
+
+        function addMessage(role, content) {
+            messages.push({ role, content });
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role === 'user' ? 'message-user' : ''}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = `message-avatar ${role === 'user' ? 'avatar-user' : 'avatar-assistant'}`;
+            avatar.textContent = role === 'user' ? 'R' : 'C';
+            
+            const bubble = document.createElement('div');
+            bubble.className = `message-bubble ${role === 'user' ? 'bubble-user' : 'bubble-assistant'}`;
+            
+            if (content === 'loading') {
+                const loading = document.createElement('div');
+                loading.className = 'loading';
+                bubble.appendChild(loading);
+            } else {
+                const text = document.createElement('p');
+                text.className = 'message-text';
+                text.textContent = content;
+                bubble.appendChild(text);
+            }
+            
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(bubble);
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            
+            return messageDiv;
+        }
+
+        async function sendMessage() {
+            if (!input.value.trim() || isLoading) return;
+            
+            const userMessage = input.value;
+            input.value = '';
+            isLoading = true;
+            sendBtn.disabled = true;
+            input.disabled = true;
+            
+            addMessage('user', userMessage);
+            const loadingMsg = addMessage('assistant', 'loading');
+            
+            try {
+                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-20250514',
+                        max_tokens: 2048,
+                        system: systemPrompt,
+                        messages: messages
+                    })
+                });
+
+                loadingMsg.remove();
+                
+                if (!response.ok) {
+                    throw new Error(`API request failed: ${response.status}`);
+                }
+
+                const data = await response.json();
+                addMessage('assistant', data.content[0].text);
+            } catch (error) {
+                loadingMsg.remove();
+                addMessage('assistant', 'Sorry, I encountered an error. Please try again.');
+                console.error('Error:', error);
+            } finally {
+                isLoading = false;
+                sendBtn.disabled = false;
+                input.disabled = false;
+                input.focus();
+            }
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        input.focus();
+    </script>
+</body>
+</html>
